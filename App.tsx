@@ -6,30 +6,43 @@ import { ActivityDetailView } from './components/ActivityDetailView';
 import { RegisterSelection } from './components/RegisterSelection';
 import { AddTechnicianForm } from './components/AddTechnicianForm';
 import { TechnicianCard } from './components/TechnicianCard';
-import { INITIAL_ACTIVITIES, INITIAL_TECHNICIANS } from './constants';
 import { LearningActivity, ViewState, Technician } from './types';
 import { ArrowRight, Leaf, Heart, Users, Wrench } from 'lucide-react';
 import { ActivityCard } from './components/ActivityCard';
+import { api } from './services/api';
+import { useEffect } from 'react';
 
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<ViewState>('HOME');
-  const [activities, setActivities] = useState<LearningActivity[]>(INITIAL_ACTIVITIES);
-  const [technicians, setTechnicians] = useState<Technician[]>(INITIAL_TECHNICIANS);
+  const [activities, setActivities] = useState<LearningActivity[]>([]);
+  const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [selectedActivity, setSelectedActivity] = useState<LearningActivity | null>(null);
 
-  const handleAddActivity = useCallback((newActivity: LearningActivity) => {
-    setActivities((prev) => [newActivity, ...prev]);
-    setCurrentView('EXPLORE');
+  const fetchData = useCallback(async () => {
+    const fetchedActivities = await api.getActivities();
+    const fetchedTechnicians = await api.getTechnicians();
+    setActivities(fetchedActivities);
+    setTechnicians(fetchedTechnicians);
   }, []);
 
-  const handleAddTechnician = useCallback((newTechnician: Technician) => {
-    setTechnicians((prev) => [newTechnician, ...prev]);
+  useEffect(() => {
+    console.log('App mounted, fetching data...');
+    fetchData();
+  }, [fetchData]);
+
+  const handleAddActivity = useCallback(async () => {
+    await fetchData();
+    setCurrentView('EXPLORE');
+  }, [fetchData]);
+
+  const handleAddTechnician = useCallback(async () => {
+    await fetchData();
     setCurrentView('HOME');
     setTimeout(() => {
         const element = document.getElementById('technician-section');
         element?.scrollIntoView({ behavior: 'smooth' });
     }, 100);
-  }, []);
+  }, [fetchData]);
 
   const handleActivityClick = useCallback((activity: LearningActivity) => {
     setSelectedActivity(activity);
